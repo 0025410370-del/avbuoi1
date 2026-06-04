@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vocabulary Game: Choosing a Career Path</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #0288d1;
+            margin-bottom: 5px;
+        }
+
+        h3 {
+            color: #555;
+            margin-top: 0;
+            font-weight: normal;
+        }
+
+        .instructions {
+            background-color: #e1f5fe;
+            border-left: 5px solid #0288d1;
+            padding: 10px 20px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            max-width: 600px;
+            font-size: 14px;
+        }
+
+        .game-container {
+            display: flex;
+            gap: 40px;
+            max-width: 900px;
+            width: 100%;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .column {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            flex: 1;
+        }
+
+        .item {
+            background-color: white;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            font-size: 16px;
+            user-select: none;
+        }
+
+        .item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        .verbs .item { border-left: 6px solid #ffb74d; }
+        .phrases .item { border-left: 6px solid #4fc3f7; }
+
+        .selected {
+            background-color: #fff3e0 !important;
+            border-color: #ff9800 !important;
+        }
+
+        .matched {
+            background-color: #e8f5e9 !important;
+            border-color: #4caf50 !important;
+            color: #2e7d32;
+            cursor: default;
+            transform: none !important;
+            box-shadow: none !important;
+            pointer-events: none;
+        }
+
+        .feedback {
+            font-size: 18px;
+            font-weight: bold;
+            height: 25px;
+            margin-bottom: 20px;
+        }
+
+        .success { color: #4caf50; }
+        .error { color: #f44336; }
+
+        .reset-btn {
+            background-color: #0288d1;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .reset-btn:hover {
+            background-color: #01579b;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Choosing a Career Path</h1>
+    <h3>Vocabulary Match Matching Game</h3>
+
+    <div class="instructions">
+        <strong>Hướng dẫn (Instructions):</strong> Click a verb from the left column, then click its matching phrase on the right column to form a correct collocation. 
+        <br><em>(Bấm vào một động từ ở cột trái, sau đó chọn cụm từ phù hợp ở cột phải để nối thành cụm từ đúng).</em>
+    </div>
+
+    <div class="feedback" id="feedback"></div>
+
+    <div class="game-container">
+        <div class="column verbs" id="verbs-column">
+            </div>
+        <div class="column phrases" id="phrases-column">
+            </div>
+    </div>
+
+    <button class="reset-btn" onclick="initGame()">Chơi lại (Reset Game)</button>
+
+    <script>
+        // Game Data based on textbook image
+        const dataset = [
+            { id: 1, verb: "1. have", phrase: "c. an outgoing personality", meaning: "like to talk to people" },
+            { id: 2, verb: "2. develop", phrase: "d. soft skills", meaning: "build abilities to communicate with others and work well" },
+            { id: 3, verb: "3. deal with", phrase: "a. stressful situations", meaning: "manage difficult situations" },
+            { id: 4, verb: "4. gain", phrase: "e. work experience", meaning: "get experience of a particular job" },
+            { id: 5, verb: "5. pursue", phrase: "b. one's passion for", meaning: "keep a very strong feeling of liking something" }
+        ];
+
+        let selectedVerb = null;
+        let selectedPhrase = null;
+        let matchesCount = 0;
+
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        function initGame() {
+            const verbsColumn = document.getElementById('verbs-column');
+            const phrasesColumn = document.getElementById('phrases-column');
+            const feedback = document.getElementById('feedback');
+            
+            // Reset states
+            verbsColumn.innerHTML = '';
+            phrasesColumn.innerHTML = '';
+            feedback.innerHTML = '';
+            selectedVerb = null;
+            selectedPhrase = null;
+            matchesCount = 0;
+
+            // Generate Shuffled Verbs
+            const shuffledVerbs = shuffle([...dataset]);
+            shuffledVerbs.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'item';
+                div.dataset.id = item.id;
+                div.innerText = item.verb;
+                div.addEventListener('click', handleVerbSelect);
+                verbsColumn.appendChild(div);
+            });
+
+            // Generate Shuffled Phrases with Meanings
+            const shuffledPhrases = shuffle([...dataset]);
+            shuffledPhrases.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'item';
+                div.dataset.id = item.id;
+                div.innerHTML = `<strong>${item.phrase}</strong> <br><small style="color:#666;">(${item.meaning})</small>`;
+                div.addEventListener('click', handlePhraseSelect);
+                phrasesColumn.appendChild(div);
+            });
+        }
+
+        function handleVerbSelect(e) {
+            if (selectedVerb) selectedVerb.classList.remove('selected');
+            selectedVerb = e.currentTarget;
+            selectedVerb.classList.add('selected');
+            checkMatch();
+        }
+
+        function handlePhraseSelect(e) {
+            if (selectedPhrase) selectedPhrase.classList.remove('selected');
+            selectedPhrase = e.currentTarget;
+            selectedPhrase.classList.add('selected');
+            checkMatch();
+        }
+
+        function checkMatch() {
+            if (!selectedVerb || !selectedPhrase) return;
+
+            const feedback = document.getElementById('feedback');
+
+            if (selectedVerb.dataset.id === selectedPhrase.dataset.id) {
+                // Correct Match
+                selectedVerb.classList.remove('selected');
+                selectedPhrase.classList.remove('selected');
+                selectedVerb.classList.add('matched');
+                selectedPhrase.classList.add('matched');
+                
+                feedback.className = "feedback success";
+                feedback.innerText = "Chính xác! (Correct!) ✨";
+                
+                selectedVerb = null;
+                selectedPhrase = null;
+                matchesCount++;
+
+                if (matchesCount === dataset.length) {
+                    feedback.innerText = "Chúc mừng! Bạn đã hoàn thành bài tập! 🎉 (Excellent job!)";
+                }
+            } else {
+                // Wrong Match
+                feedback.className = "feedback error";
+                feedback.innerText = "Chưa đúng rồi, thử lại nhé! (Try again!) ❌";
+                
+                // Keep selections highlighted briefly so students see what they chose, then clear
+                const v = selectedVerb;
+                const p = selectedPhrase;
+                setTimeout(() => {
+                    v.classList.remove('selected');
+                    p.classList.remove('selected');
+                }, 500);
+
+                selectedVerb = null;
+                selectedPhrase = null;
+            }
+        }
+
+        // Start the game on load
+        initGame();
+    </script>
+</body>
+</html>
